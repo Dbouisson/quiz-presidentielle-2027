@@ -23,6 +23,8 @@ let S = {phase:'start', mode:'lois', count:10, k:3, ids:[], i:0, votes:{}};
 const CANDS = window.CANDS;
 const PROPS = CANDS.flatMap(c=>c.props.map((p,j)=>({id:c.id+'-'+j,c:c.id,t:p.t,q:p.q,src:p.src,date:p.date})));
 const UPDATED = window.UPDATED;
+const REPO = 'https://github.com/Dbouisson/quiz-presidentielle-2027';
+const report = (title, body) => `${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body+'\n\nCe qui est faux :\n\nSource qui le montre (lien) :\n')}`;
 const host = u => { try { return new URL(u).hostname.replace(/^www\./,''); } catch(e){ return 'source'; } };
 const cand = id => CANDS.find(c=>c.id===id);
 const prop = id => PROPS.find(p=>p.id===id);
@@ -48,6 +50,7 @@ function renderStart(){
     <p style="margin-top:24px;font-weight:600">Combien de questions ?</p>
     <div class="counts" role="group" aria-label="Nombre de questions">${opts.map(n=>`<button id="n${n}" aria-pressed="${n===S.count}" data-n="${n}">${n}</button>`).join('')}</div>
     <button class="go" id="start">Commencer</button>
+    <p class="note" style="color:var(--ink)"><strong>Tu repères une erreur ?</strong> Merci de la signaler : un lien est proposé sous chaque réponse, ou <a href="${REPO}/issues/new">ici</a>. Chaque correction est publique.</p>
     <p class="note">Sélection automatique, sans choix éditorial : parmi les lois votées en scrutin public sur l'ensemble du texte depuis juin 2022 (hors ratifications de traités), le dernier vote de chaque texte, puis les 100 votes qui ont réuni le plus de députés. <a href="methode.html">Voir la méthode</a>.</p>
   </div><div><div class="fig" id="fig"></div>
   <div class="legend"><span style="--c:var(--pour)">Pour</span><span style="--c:var(--contre)">Contre</span><span style="--c:var(--abst)">Abstention</span><span style="--c:var(--abs)">Absent</span></div><p class="note" style="text-align:center;margin:0 auto">Exemple : vote final sur l'aide à mourir, 15 juillet 2026</p></div></div>`;
@@ -74,7 +77,8 @@ function renderQ(){
     ${done?`<div class="legend"><span style="--c:var(--pour)">Pour</span><span style="--c:var(--contre)">Contre</span><span style="--c:var(--abst)">Abstention</span><span style="--c:var(--abs)">Absent ou non votant (approx.)</span></div>
     <ul class="gl">${groups.map(f=>{const g=d.groups[f];return `<li style="--fc:${FAM[f].c}"><span class="sw"></span><span>${esc(FAM[f].n)}<em>${g.pos==='N'?'n\'a pas pris part au vote':`${g.p} pour · ${g.c} contre · ${g.a} abst.`}</em></span><span>${(v==='P'||v==='C')&&g.pos===v?'<span class="eq" title="Même position que toi">✓ </span>':''}<span class="pos ${g.pos}">${POSL[g.pos]}</span></span></li>`}).join('')}</ul>
     ${d.censure?'<p class="src">Pour une motion de censure, seuls les votes « pour » sont comptés : les députés qui ne la votent pas sont comptés ici comme « contre ».</p>':''}
-    <p class="src">Source des votes : <a href="${esc(d.scrutin)}" target="_blank" rel="noopener">scrutin public n° ${d.n}, Assemblée nationale</a> (relevé aussi sur <a href="https://datan.fr/votes/legislature-${d.leg}/vote_${d.n}" target="_blank" rel="noopener">Datan</a>). Effectifs des groupes approximatifs pour les absents.</p>`:''}
+    <p class="src">Source des votes : <a href="${esc(d.scrutin)}" target="_blank" rel="noopener">scrutin public n° ${d.n}, Assemblée nationale</a> (relevé aussi sur <a href="https://datan.fr/votes/legislature-${d.leg}/vote_${d.n}" target="_blank" rel="noopener">Datan</a>). Effectifs des groupes approximatifs pour les absents.</p>
+    <p class="src"><a href="${report('Erreur – loi scrutin n° '+d.n, 'Question : '+d.q+'\nScrutin : '+d.scrutin)}" target="_blank" rel="noopener">Une erreur sur cette question ? Signale-la</a></p>`:''}
   </div></div>`;
   if(done){drawHemi(document.getElementById('fig'),d);document.getElementById('nx').onclick=()=>{S.i++;if(S.i>=n)S.phase='end';render()}}
   else{const set=x=>{S.votes[d.id]=x;renderQ()};
@@ -92,6 +96,7 @@ function renderCStart(){
     <div class="counts" role="group" aria-label="Propositions par candidat">${opts.map(([k,l])=>`<button id="k${k}" aria-pressed="${k===S.k}" data-k="${k}">${l}</button>`).join('')}</div>
     <p class="note" style="margin-top:10px">Soit ${tot(S.k)} questions. Plus il y en a, plus le résultat est fiable.</p>
     <button class="go" id="start">Commencer</button>
+    <p class="note" style="color:var(--ink)"><strong>Tu repères une erreur ?</strong> Merci de la signaler : un lien est proposé sous chaque réponse, ou <a href="${REPO}/issues/new">ici</a>. Chaque correction est publique.</p>
     <p class="note">${CANDS.length} candidats déclarés au ${UPDATED}, ayant publié au moins 8 propositions vérifiables, 8 propositions chacun. Chaque proposition est accompagnée d'un extrait exact de sa source, révélé après ta réponse. <a href="methode.html#candidats">Voir la méthode et les candidats non inclus</a>.</p>
   </div><div class="cbox">${CANDS.map(c=>`<span>${esc(c.name)}</span>`).join('')}</div></div>`;
   bindTabs();
@@ -109,7 +114,7 @@ function renderCQ(){
     ${!done?`<div class="vote"><button class="p" id="vp">D'accord</button><button class="c" id="vc">Pas d'accord</button></div><button class="skip" id="vs">Je ne sais pas, passer</button>`
     :`<div class="mine"><span class="res">Ta réponse</span><b style="background:${v==='S'?'var(--mute)':v==='P'?'var(--pour)':'var(--contre)'}">${v==='S'?'Passé':v==='P'?"D'accord":"Pas d'accord"}</b></div>
       <button class="next" id="nx">${S.i+1<n?'Proposition suivante':'Voir mon résultat'}</button>`}
-  </div><div>${done?`<div class="reveal"><p class="res">Cette proposition est celle de</p><p class="who">${esc(c.name)}</p><p style="font-weight:600">${esc(c.party)}</p><p class="quote">« ${esc(p.q)} »</p><p class="srcbar">Extrait exact de la source · ${p.date?esc(p.date)+' · ':''}<a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(host(p.src))}</a></p></div>`
+  </div><div>${done?`<div class="reveal"><p class="res">Cette proposition est celle de</p><p class="who">${esc(c.name)}</p><p style="font-weight:600">${esc(c.party)}</p><p class="quote">« ${esc(p.q)} »</p><p class="srcbar">Extrait exact de la source · ${p.date?esc(p.date)+' · ':''}<a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(host(p.src))}</a></p><p class="srcbar"><a href="${report('Erreur – proposition de '+c.name, 'Proposition : '+p.t+'\nSource : '+p.src)}" target="_blank" rel="noopener">Une erreur sur cette proposition ? Signale-la</a></p></div>`
     :`<div class="reveal ph"><p>Le nom du candidat s'affichera après ta réponse.</p></div>`}</div></div>`;
   if(done)document.getElementById('nx').onclick=()=>{S.i++;if(S.i>=n)S.phase='end';render()};
   else{const set=x=>{S.votes[p.id]=x;renderCQ()};document.getElementById('vp').onclick=()=>set('P');document.getElementById('vc').onclick=()=>set('C');document.getElementById('vs').onclick=()=>set('S')}
