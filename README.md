@@ -29,6 +29,11 @@ Le site ne dépose aucun cookie et n'appelle aucun service extérieur : pas de p
 
 Règles pour les propositions : 8 par candidat ; sources datées de mi-2025 ou après ; extrait exact présent dans la source (à vérifier automatiquement) ; documents du candidat d'abord, presse ensuite.
 
+## Licences
+
+- **Code :** licence MIT (voir `LICENSE`).
+- **Données compilées :** Licence Ouverte 2.0 (voir `donnees/LICENCE.md`). Ne couvre pas les extraits cités, qui appartiennent à leurs auteurs.
+
 ## Signaler une erreur
 
 Ouvrir un signalement (« issue ») sur ce dépôt, avec le lien de la source.
